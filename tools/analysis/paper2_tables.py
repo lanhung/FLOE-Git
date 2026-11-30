@@ -17,7 +17,7 @@ def main():
     ap.add_argument('--breakdown', required=True)
     args = ap.parse_args()
     fd, bd = json.load(open(args.figdata)), json.load(open(args.breakdown))
-    base, arm = fd['arms']
+    base, arm = fd['arms'][:2]          # the primary comparison; the ablation arm has paper2_ablation_table.py
     run = {(r['arm'], r['seed'], r['fold']): r for r in fd['runs']}
     print('%% all runs: seed, fold | stop epoch B C | fold mIoU B C | 2026 mIoU B C | 2026 small+medium B C | '
           '2026 composition B C | AutoICE wF1 B C')

@@ -48,7 +48,7 @@ def classes(fd, out):
     fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.6), sharey=True, gridspec_kw={'wspace': 0.06})
     x, w = np.arange(6), 0.34
     for ax, (key, title) in zip(axes, SETS):
-        a, b = (np.array(fd['confusion'][key][m]['iou']) for m in fd['arms'])
+        a, b = (np.array(fd['confusion'][key][m]['iou']) for m in fd['arms'][:2])
         ax.bar(x - w / 2 - 0.02, a, w, color=BASE, zorder=2)
         ax.bar(x + w / 2 + 0.02, b, w, color=ARM, zorder=2)
         for i in range(6):
@@ -197,11 +197,14 @@ def regions(bd, out):
 # ------------------------------------------------------------------ class make-up of mixed polygons
 
 def mixed(fd, out):
-    fig, axes = plt.subplots(1, 2, figsize=(7.0, 1.75), sharey=True, gridspec_kw={'wspace': 0.1})
+    tall = 'multitask' in fd['arms'][2:]
+    fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.2 if tall else 1.75), sharey=True, gridspec_kw={'wspace': 0.1})
     for ax, (key, title) in zip(axes, SETS):
         m = fd['mixed'][key]
-        rows = [('Chart', m['baseline']['chart']), ('Baseline', m['baseline']['pred']),
-                ('Combined model', m[fd['arms'][1]]['pred'])]
+        rows = [('Chart', m['baseline']['chart']), ('Baseline', m['baseline']['pred'])]
+        if 'multitask' in fd['arms'][2:]:
+            rows.append(('Decoders only', m['multitask']['pred']))
+        rows.append(('Combined model', m[fd['arms'][1]]['pred']))
         for i, (name, v) in enumerate(rows):
             left = 0.0
             for c, share in enumerate(v):
@@ -211,7 +214,7 @@ def mixed(fd, out):
                     ax.text((left + share / 2) * 100, -i, f'{share * 100:.0f}', ha='center', va='center', fontsize=6.5,
                             color='white' if c >= 3 else INK)
                 left += share
-        ax.set_yticks([0, -1, -2])
+        ax.set_yticks(-np.arange(len(rows)))
         ax.set_yticklabels([r[0] for r in rows])
         ax.set_xlim(0, 100)
         ax.set_xticks([0, 25, 50, 75, 100])
@@ -221,14 +224,15 @@ def mixed(fd, out):
         for s in ('left',):
             ax.spines[s].set_visible(False)
     fig.legend(handles=[Patch(facecolor=c, label=n) for n, c in zip(NAMES, CLASS_COLORS)], loc='lower center', ncol=6,
-               bbox_to_anchor=(0.5, -0.33), handlelength=1.0, handleheight=1.0, columnspacing=1.2, handletextpad=0.4)
+               bbox_to_anchor=(0.5, -0.26 if tall else -0.33), handlelength=1.0, handleheight=1.0, columnspacing=1.2,
+               handletextpad=0.4)
     save(fig, out, 'mixed')
 
 
 # ------------------------------------------------------------------ confusion matrices (2026)
 
 def confusion(fd, out):
-    a, b = (np.array(fd['confusion']['2026'][m]['cm']) for m in fd['arms'])
+    a, b = (np.array(fd['confusion']['2026'][m]['cm']) for m in fd['arms'][:2])
     ra, rb = (100 * c / c.sum(1, keepdims=True) for c in (a, b))
     fig, axes = plt.subplots(1, 3, figsize=(7.0, 2.55), gridspec_kw={'wspace': 0.12})
     panels = (('(a) Baseline', ra, BLUES, 0, 100, '{:.0f}'), ('(b) Combined model', rb, BLUES, 0, 100, '{:.0f}'),

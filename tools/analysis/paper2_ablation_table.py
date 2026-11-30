@@ -99,6 +99,19 @@ def main():
     for k, v in wins.items():
         print(f'%%   {k[0]:10s} {k[1]:5s} {v}')
 
+    # (ii-b) rows of the paper's ablation table: pooled difference [scene groups] and mean [seeds or models]
+    print('\n%% (ii-b) ablation table: measure & folds pooled [groups] & folds mean [seeds] & 2026 pooled [groups] & 2026 mean [models]')
+    for title, c in (('Decoders only $-$ baseline', mb), ('Combined $-$ decoders only', cm), ('Combined $-$ baseline', cb)):
+        print(f'\\multicolumn{{5}}{{l}}{{\\emph{{{title}}}}} \\\\')
+        for m, mname in MEAS:
+            sc, nd = (100.0, 2) if m == 'wf1' else (1.0, 4)
+            row = [mname]
+            for key in ('folds', '2026'):
+                d = c[key]['diff'][m]
+                pooled = (c[key]['pooled']['arm'][m] - c[key]['pooled']['base'][m]) * sc
+                row += [f'${pooled:+.{nd}f}$ {interval(d["boot95"], sc, nd)}', f'${d["mean"] * sc:+.{nd}f}$ {interval(d["t95"], sc, nd)}']
+            print(' & '.join(row) + ' \\\\')
+
     # (iii) AutoICE
     print('\n%% (iii) AutoICE (mean +- sd over 15 models): model & all wF1 & all mIoU & DMI wF1 & DMI mIoU & CIS wF1 & CIS mIoU')
     for arm in ('baseline', 'multitask', 'multitask_comp'):
